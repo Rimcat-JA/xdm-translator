@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>X DM 翻訳</title>
+<link rel="stylesheet" href="panel.css">
+<body>
+  <header>
+    <strong id="name">X DM 翻訳</strong>
+    <details id="settings">
+      <summary>設定</summary>
+      <label>口調 <select data-key="address"><option value="auto">会話に合わせる</option><option value="ty">ты(親しい)</option><option value="vy">вы(丁寧)</option></select></label>
+      <label>自分の語形 <select data-key="myGender"><option value="unknown">指定なし</option><option value="f">女性形</option><option value="m">男性形</option></select></label>
+      <label>相手の語形 <select data-key="theirGender"><option value="unknown">指定なし</option><option value="f">女性形</option><option value="m">男性形</option></select></label>
+      <label>口調メモ <input data-key="note" maxlength="200" placeholder="例: くだけた感じで"></label>
+      <label>モデル <select id="model"><option value="sonnet">Sonnet(おすすめ)</option><option value="haiku">Haiku</option></select></label>
+    </details>
+  </header>
+  <div id="notice" role="status" hidden></div>
+  <main id="log"></main>
+  <footer>
+    <textarea id="input" rows="3" placeholder="日本語で入力(EnterでDM欄へ、Shift+Enterで改行)"></textarea>
+    <button id="translate">翻訳してDM欄に入れる</button>
+    <section id="result" hidden>
+      <textarea id="ru" lang="ru" rows="3" aria-label="ロシア語訳"></textarea>
+      <p id="back"></p>
+      <div class="row"><button id="insert">もう一度入れる</button><button id="copy" class="sub">コピー</button></div>
+    </section>
+  </footer>
+  <script src="panel.js"></script>
+</body>
+</html>

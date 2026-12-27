@@ -1,6 +1,9 @@
 # X DM 翻訳
 
-PCのChromeで開いたXのDMを日本語に訳し、日本語の返信をロシア語にして入力欄へ入れます。送信は自分で行います。
+XのDMを日本語に訳し、日本語の返信をロシア語にして入力欄へ入れます。送信は自分で行います。
+
+- **PC:** Chrome拡張
+- **Android:** Xアプリに重ねて表示するアプリ(試作版)。翻訳はPCで行う
 
 ## 注意
 
@@ -10,7 +13,7 @@ PCのChromeで開いたXのDMを日本語に訳し、日本語の返信をロシ
 - 翻訳は間違うことがある。送信前に逆翻訳で確認すること。
 - 各自のClaudeアカウントでCLIにログインして使う。
 
-## 導入
+## 導入(PC)
 
 1. Claude Code CLIを入れてログインする
    - `irm https://claude.ai/install.ps1 | iex`
@@ -18,6 +21,23 @@ PCのChromeで開いたXのDMを日本語に訳し、日本語の返信をロシ
 2. `powershell -ExecutionPolicy Bypass -File .\install.ps1` を実行する(Node.jsが必要)
 3. Chromeで `chrome://extensions` を開き、「デベロッパー モード」をオンにして「パッケージ化されていない拡張機能を読み込む」で `%USERPROFILE%\xdm-translator\extension` を選ぶ
 4. XのDMを開き、ツールバーの「X DM 翻訳」を押す
+
+## 導入(Android)
+
+Android 10以降が対象。PCの導入を先に済ませ、使う間はPCの電源を入れておく。
+
+1. PCとスマホの両方に[Tailscale](https://tailscale.com/)を入れ、同じアカウントでログインする
+2. PCで `powershell -ExecutionPolicy Bypass -File "$HOME\xdm-translator\start-server.ps1" -Pair` を実行する(2回目からは `-Pair` は不要)
+3. [Releases](https://github.com/Rimcat-JA/xdm-translator/releases)のAPKをスマホに入れて開き、表示されたアドレスと8桁のコードを入力する
+4. ユーザー補助で「X DM 翻訳」をオンにする。オンにできないときは、アプリ情報の右上メニューから「制限付き設定を許可」を選ぶ
+5. XアプリでDMを開くと、訳のパネルが自動で出る。✕で閉じると「訳」ボタンになる(自動表示はアプリの設定でオフにできる)
+
+APKを自分でビルドするには、JDK 21、Gradle、Android SDK 36が要る: `cd android` してから `gradle assembleRelease`
+
+- サーバーは `127.0.0.1` だけで待ち受け、Tailscaleのネットワーク内にだけ中継される。インターネットには公開されない。
+- ユーザー補助は強い権限で、仕組みの上では他のアプリの画面も読める。このアプリが中身を読むのはXアプリだけ。
+- うまく読めないときは「訳」を長押しすると、文字を伏せた画面構造を共有できる。
+- `host/token.txt` はPCにつなぐための鍵なので、人に渡さない。作り直すには、削除して `-Pair` で起動する。
 
 ## 動作
 
@@ -31,7 +51,10 @@ PCのChromeで開いたXのDMを日本語に訳し、日本語の返信をロシ
 
 - `extension/content.js`: DM画面の読み取りと入力欄への挿入。XのHTMLが変わったら、ここの `data-testid` を直す
 - `extension/panel.js`: サイドパネル
-- `host/host.mjs`: Claude Code CLIを常駐させる中継プログラム
+- `host/translator.mjs`: Claude Code CLIを常駐させて翻訳する共通部分
+- `host/host.mjs`: Chrome拡張との接続
+- `host/server.mjs`: Androidアプリとの接続
+- `android/`: Androidアプリ。XアプリのUIが変わったら `ScreenReader.kt` を直す
 
 ファイルを変更したら `install.ps1` を再実行し、`chrome://extensions` で拡張を再読み込みする。
 登録の解除は `uninstall.ps1`。

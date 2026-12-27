@@ -7,7 +7,7 @@ $id = (Get-Content (Join-Path $PSScriptRoot 'extension-id.txt') -Raw).Trim()
 
 New-Item -ItemType Directory -Force $Destination | Out-Null
 if ((Resolve-Path $Destination).Path -ne $PSScriptRoot) {
-    foreach ($item in 'host', 'extension', 'extension-id.txt', 'install.ps1', 'uninstall.ps1', 'README.md') {
+    foreach ($item in 'host', 'extension', 'extension-id.txt', 'install.ps1', 'uninstall.ps1', 'start-server.ps1', 'README.md') {
         Copy-Item (Join-Path $PSScriptRoot $item) $Destination -Recurse -Force
     }
 }

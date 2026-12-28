@@ -51,16 +51,16 @@ class MainActivity : Activity() {
         page.addView(Button(this).apply { text = "ユーザー補助を開く"; setOnClickListener { startActivity(Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)) } })
 
         text("3. 使う", 18f)
-        text("XのDMを開くと、訳のパネルが自動で出ます。✕で閉じると「訳」ボタンになり、押すとまた開きます。うまく読めないときは「訳」を長押しすると、文字を伏せた画面構造を共有できます。")
+        text("Xを開いている間、丸い「訳」ボタンが出ます。DMで押すと訳のパネルが開き、✕でボタンに戻ります。ボタンは指で動かせます。うまく読めないときはボタンを長押しすると、文字を伏せた画面構造を共有できます。")
 
         page.addView(CheckBox(this).apply {
-            text = "DMを開いたら自動でパネルを出す"
+            text = "ボタンを押さなくても、DMで自動的にパネルを開く"
             isChecked = settings.autoOpen
             setOnCheckedChangeListener { _, on -> settings.autoOpen = on }
         })
 
         text("動かないとき", 18f)
-        text("XのDMを数秒開いてから、この画面に戻ってください。")
+        text("XのDMで「訳」を押してから、この画面に戻ってください。")
         diagnosis = text("").apply { setTextIsSelectable(true) }
         page.addView(Button(this).apply {
             text = "診断を共有(発言の文字は伏せます)"

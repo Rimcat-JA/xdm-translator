@@ -185,7 +185,9 @@ class OverlayService : AccessibilityService() {
             removeBubble()
             return
         }
+        // ボタンのままの間は、Xの中身を読まない
         if (panel == null && !settings.autoOpen) {
+            Diagnosis.screen = "Xの画面: 見つかりました (「訳」を押すとDMを読みます)"
             showBubble()
             return
         }
@@ -207,7 +209,7 @@ class OverlayService : AccessibilityService() {
             dismissed = null
             Diagnosis.screen = "Xの画面: 見つかりましたが、DMの入力欄が見当たりません"
             Diagnosis.structure = ScreenReader.describe(root)
-            if (panel != null && settings.autoOpen && !openedByTap) closePanel()
+            if (panel != null && !openedByTap) closePanel()
         }
         val p = panel
         if (p == null) {
@@ -342,8 +344,10 @@ class OverlayService : AccessibilityService() {
         }
         val lp = params(dp(48), dp(48), WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE).apply {
             gravity = Gravity.TOP or Gravity.END
-            x = dp(8)
-            y = dp(140)
+            // 画面の向きが変わっても外に出ないようにする
+            val screen = resources.displayMetrics
+            x = (if (settings.bubbleX < 0) dp(8) else settings.bubbleX).coerceIn(0, maxOf(0, screen.widthPixels - dp(48)))
+            y = (if (settings.bubbleY < 0) dp(140) else settings.bubbleY).coerceIn(0, maxOf(0, screen.heightPixels - dp(48)))
         }
         var downX = 0f; var downY = 0f; var startX = 0; var startY = 0; var moved = false
         val slop = ViewConfiguration.get(this).scaledTouchSlop
@@ -355,13 +359,17 @@ class OverlayService : AccessibilityService() {
                 MotionEvent.ACTION_MOVE -> {
                     if (!moved && (abs(e.rawX - downX) > slop || abs(e.rawY - downY) > slop)) { moved = true; v.cancelLongPress(); v.isPressed = false }
                     if (moved) {
-                        lp.x = startX - (e.rawX - downX).toInt()
-                        lp.y = startY + (e.rawY - downY).toInt()
+                        lp.x = maxOf(0, startX - (e.rawX - downX).toInt())
+                        lp.y = maxOf(0, startY + (e.rawY - downY).toInt())
                         wm.updateViewLayout(v, lp)
                         return@setOnTouchListener true
                     }
                 }
-                MotionEvent.ACTION_UP -> if (moved) return@setOnTouchListener true
+                MotionEvent.ACTION_UP -> if (moved) {
+                    settings.bubbleX = lp.x
+                    settings.bubbleY = lp.y
+                    return@setOnTouchListener true
+                }
             }
             false
         }

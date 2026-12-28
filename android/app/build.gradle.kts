@@ -7,8 +7,8 @@ android {
         applicationId = "io.github.rimcatja.xdm"
         minSdk = 29
         targetSdk = 36
-        versionCode = 6
-        versionName = "0.1.5"
+        versionCode = 7
+        versionName = "0.1.6"
     }
     buildTypes {
         // 専用の署名鍵はまだ無いため、ビルドしたPCのデバッグ鍵で署名する

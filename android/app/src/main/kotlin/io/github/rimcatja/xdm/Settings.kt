@@ -14,8 +14,16 @@ class Settings(context: Context) {
     var theirGender by text("theirGender", "unknown")
     var note by text("note", "")
     var autoOpen: Boolean
-        get() = prefs.getBoolean("autoOpen", true)
-        set(value) = prefs.edit().putBoolean("autoOpen", value).apply()
+        get() = prefs.getBoolean("openInDm", false)
+        set(value) = prefs.edit().putBoolean("openInDm", value).apply()
+
+    /** 「訳」ボタンを動かした先。右端と上端からの距離。 */
+    var bubbleX: Int
+        get() = prefs.getInt("bubbleX", -1)
+        set(value) = prefs.edit().putInt("bubbleX", value).apply()
+    var bubbleY: Int
+        get() = prefs.getInt("bubbleY", -1)
+        set(value) = prefs.edit().putInt("bubbleY", value).apply()
 
     fun style(): JSONObject = JSONObject()
         .put("address", address).put("myGender", myGender).put("theirGender", theirGender).put("note", note)

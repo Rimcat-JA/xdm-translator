@@ -30,7 +30,7 @@ Android 10以降が対象。PCの導入を先に済ませ、使う間はPCの電
 2. PCで `powershell -ExecutionPolicy Bypass -File "$HOME\xdm-translator\start-server.ps1" -Pair` を実行する(2回目からは `-Pair` は不要)
 3. [Releases](https://github.com/Rimcat-JA/xdm-translator/releases)のAPKをスマホに入れて開き、表示されたアドレスと8桁のコードを入力する
 4. ユーザー補助で「X DM 翻訳」をオンにする。オンにできないときは、アプリ情報の右上メニューから「制限付き設定を許可」を選ぶ
-5. XアプリでDMを開くと、訳のパネルが自動で出る。✕で閉じると「訳」ボタンになる(自動表示はアプリの設定でオフにできる)
+5. Xを開いている間、丸い「訳」ボタンが出る。DMで押すと訳のパネルが開き、✕でボタンに戻る。ボタンは指で動かせる(DMで自動的に開くようにする設定もある)
 
 APKを自分でビルドするには、JDK 21、Gradle、Android SDK 36が要る: `cd android` してから `gradle assembleRelease`
 

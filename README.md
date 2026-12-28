@@ -35,8 +35,9 @@ Android 10以降が対象。PCの導入を先に済ませ、使う間はPCの電
 APKを自分でビルドするには、JDK 21、Gradle、Android SDK 36が要る: `cd android` してから `gradle assembleRelease`
 
 - サーバーは `127.0.0.1` だけで待ち受け、Tailscaleのネットワーク内にだけ中継される。インターネットには公開されない。
-- ユーザー補助は強い権限で、仕組みの上では他のアプリの画面も読める。このアプリが中身を読むのはXアプリだけ。
-- うまく読めないときは「訳」を長押しすると、文字を伏せた画面構造を共有できる。
+- ユーザー補助は強い権限で、仕組みの上では他のアプリの画面も読める。このアプリが発言を読むのは、Xアプリと、ブラウザで開いた x.com だけ。
+- 何も出ないときは、アプリ情報でバッテリーの制限をなくし、自動起動をオンにする。Xiaomi系のスマホでは、Xの表示中にこのアプリが止められることがある。
+- それでも動かないときは、アプリの「動かないとき」から診断を共有できる。発言の文字は伏せるが、最近表示したアプリの名前は含まれる。
 - `host/token.txt` はPCにつなぐための鍵なので、人に渡さない。作り直すには、削除して `-Pair` で起動する。
 
 ## 動作
@@ -54,7 +55,7 @@ APKを自分でビルドするには、JDK 21、Gradle、Android SDK 36が要る
 - `host/translator.mjs`: Claude Code CLIを常駐させて翻訳する共通部分
 - `host/host.mjs`: Chrome拡張との接続
 - `host/server.mjs`: Androidアプリとの接続
-- `android/`: Androidアプリ。XアプリのUIが変わったら `ScreenReader.kt` を直す
+- `android/`: Androidアプリ。XアプリのUIが変わったら `ScreenReader.kt` (画面の見分け方) と `RowText.kt` (発言の取り出し方) を直す
 
 ファイルを変更したら `install.ps1` を再実行し、`chrome://extensions` で拡張を再読み込みする。
 登録の解除は `uninstall.ps1`。

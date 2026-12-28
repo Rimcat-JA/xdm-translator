@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">X DM 翻訳</string>
-    <string name="service_description">XアプリのDM画面を読み取って訳を重ねて表示し、返信の訳を入力欄に入れます。X以外のアプリの内容は読みません。送信は行いません。</string>
+    <string name="service_description">XのDM画面を読み取って訳を重ねて表示し、返信の訳を入力欄に入れます。ブラウザではx.comを開いているときだけ読みます。それ以外の内容は読みません。送信は行いません。</string>
 </resources>

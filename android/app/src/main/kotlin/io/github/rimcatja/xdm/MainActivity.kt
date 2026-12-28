@@ -22,6 +22,13 @@ class MainActivity : Activity() {
     private lateinit var settings: Settings
     private lateinit var api: Api
     private lateinit var status: TextView
+    private lateinit var diagnosis: TextView
+    private val tick = object : Runnable {
+        override fun run() {
+            diagnosis.text = Diagnosis.summary(this@MainActivity)
+            diagnosis.postDelayed(this, 1_000)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -50,6 +57,17 @@ class MainActivity : Activity() {
             text = "DMを開いたら自動でパネルを出す"
             isChecked = settings.autoOpen
             setOnCheckedChangeListener { _, on -> settings.autoOpen = on }
+        })
+
+        text("動かないとき", 18f)
+        text("XのDMを数秒開いてから、この画面に戻ってください。")
+        diagnosis = text("").apply { setTextIsSelectable(true) }
+        page.addView(Button(this).apply {
+            text = "診断を共有(発言の文字は伏せます)"
+            setOnClickListener {
+                val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, Diagnosis.full(this@MainActivity))
+                startActivity(Intent.createChooser(send, null))
+            }
         })
 
         text("口調", 18f)
@@ -87,6 +105,16 @@ class MainActivity : Activity() {
                 override fun onNothingSelected(p: AdapterView<*>?) {}
             }
         })
+    }
+
+    override fun onResume() {
+        super.onResume()
+        tick.run()
+    }
+
+    override fun onPause() {
+        diagnosis.removeCallbacks(tick)
+        super.onPause()
     }
 
     override fun onDestroy() {

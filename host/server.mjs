@@ -22,7 +22,6 @@ const same = (a, b) => {
 let pair = null;
 if (process.argv.includes('--pair')) {
   pair = { code: String(crypto.randomInt(0, 1e8)).padStart(8, '0'), until: Date.now() + PAIR_MS, left: 5 };
-  console.log(`ペアリングコード: ${pair.code} (10分間、1回だけ有効)`);
 }
 
 function redeem(code) {
@@ -64,5 +63,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 server.on('error', (e) => { console.error(e.code === 'EADDRINUSE' ? 'すでに起動しています。' : e.message); process.exit(1); });
-server.listen(PORT, '127.0.0.1', () => console.log(`待ち受け中: 127.0.0.1:${PORT} (止めるには Ctrl+C)`));
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`待ち受け中: 127.0.0.1:${PORT} (止めるには Ctrl+C)`);
+  // 起動に失敗したときに使えないコードを見せないよう、待ち受けが始まってから表示する
+  if (pair) console.log(`ペアリングコード: ${pair.code} (10分間、1回だけ有効)`);
+});
 process.on('SIGINT', () => { stopAll(); process.exit(0); });

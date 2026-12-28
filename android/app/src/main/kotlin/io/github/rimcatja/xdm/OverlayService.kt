@@ -8,7 +8,9 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Rect
 import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -62,9 +64,18 @@ class OverlayService : AccessibilityService() {
     private var dismissed: String? = null // ✕で閉じた会話。DMを離れるまで自動では開かない
     private var openedByTap = false
     private var missingSince = 0L
+    private var handlerSet = false
     private var unsent = "" // パネルが閉じても、書きかけの日本語を残す
 
     override fun onServiceConnected() {
+        Diagnosis.clearError(this)
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        if (!handlerSet) {
+            handlerSet = true
+            val app = applicationContext
+            Thread.setDefaultUncaughtExceptionHandler { t, e -> Diagnosis.error(app, e); previous?.uncaughtException(t, e) }
+        }
+        Diagnosis.start()
         settings = Settings(this)
         api = Api(settings)
         wm = getSystemService(WindowManager::class.java)
@@ -74,6 +85,14 @@ class OverlayService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent) {
         if (event.packageName == packageName) return // 自分のパネルの変化で読み直しを繰り返さない
+        event.packageName?.let { Diagnosis.sawApp(it.toString(), false); lastApp = it.toString() }
+        retries = 0
+        if (event.packageName == ScreenReader.X_PACKAGE) {
+            xEvents++
+            xEventAt = SystemClock.uptimeMillis()
+            xWindow = event.windowId
+            event.source?.let { xSources++; xSource = it }
+        }
         schedule()
     }
 
@@ -81,6 +100,8 @@ class OverlayService : AccessibilityService() {
 
     override fun onUnbind(intent: Intent?): Boolean {
         main.removeCallbacksAndMessages(null)
+        Diagnosis.running = false
+        xSource = null
         scheduled = false // オンに戻したとき、同じインスタンスが使われることがある
         closePanel()
         removeBubble()
@@ -89,19 +110,77 @@ class OverlayService : AccessibilityService() {
     }
 
     private var scheduled = false
+    private var blocked = false
+    private var retries = 0
+    private var lastApp = ""
+    private var xEvents = 0
+    private var xSources = 0
+    private var xEventAt = -10_000L
+    private var xWindow = -1
+    private var xSource: AccessibilityNodeInfo? = null
     private fun schedule() {
         if (scheduled) return
         scheduled = true
         main.postDelayed({ scheduled = false; update() }, 300)
     }
 
-    private fun xRoot(): AccessibilityNodeInfo? = windows
-        .filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
-        .firstNotNullOfOrNull { w -> w.root?.takeIf { it.packageName == ScreenReader.X_PACKAGE } }
+    private fun xRoot(): AccessibilityNodeInfo? {
+        fromWindows()?.let { return it }
+        if (SystemClock.uptimeMillis() - xEventAt > 5_000 && xSource == null) return null
+        // Xの通知は来ているのに一覧に無い。一覧の控えが古いことがあるので、捨てて取り直す
+        if (Build.VERSION.SDK_INT >= 33) {
+            clearCache()
+            fromWindows()?.let { return it }
+        }
+        val root = fromSource()
+        Diagnosis.addProbe(probe(root))
+        return root
+    }
+
+    private fun fromWindows(): AccessibilityNodeInfo? {
+        val shown = windows.filter { it.type == AccessibilityWindowInfo.TYPE_APPLICATION }
+        val screens = shown.mapNotNull { w -> w.root?.let { it to w.title } }.toMutableList()
+        blocked = screens.size < shown.size
+        // 機種によっては一覧から画面を取れないことがある
+        rootInActiveWindow?.let { r -> if (screens.none { it.first == r }) screens += r to null }
+        screens.forEach { (r, _) -> r.packageName?.let { if (it != packageName) Diagnosis.sawApp(it.toString(), true) } }
+        return screens.firstOrNull { (r, title) -> ScreenReader.isX(r, title) }?.first
+    }
+
+    /** 画面一覧を使わず、Xの通知に付いていた部品から親をたどって画面全体を得る。 */
+    private fun fromSource(): AccessibilityNodeInfo? {
+        var node = xSource ?: return null
+        // Xを離れると見えなくなるので、そこで手放す
+        if (!node.refresh() || !node.isVisibleToUser) {
+            xSource = null
+            return null
+        }
+        repeat(100) { node = node.parent ?: return node.takeIf { it.packageName == ScreenReader.X_PACKAGE } }
+        return null
+    }
+
+    /** 画面の文字は含めない。 */
+    private fun probe(root: AccessibilityNodeInfo?) = buildString {
+        append("直前の通知: ").append(lastApp).append(" / Xの通知: ").append(xEvents).append("件、うち部品つき ").append(xSources).append("件、画面番号 ").append(xWindow)
+        append("\n通知からたどった画面: ").append(root?.let { "${it.className} 子${it.childCount}" } ?: "なし")
+        append("\n操作中の画面: ").append(rootInActiveWindow?.packageName ?: "なし")
+        append("\n画面一覧:")
+        val all = if (Build.VERSION.SDK_INT >= 30) windowsOnAllDisplays else null
+        if (all == null) windows.forEach { append("\n ").append(describe(it)) }
+        else for (d in 0 until all.size()) all.valueAt(d).forEach { append("\n 表示").append(all.keyAt(d)).append(' ').append(describe(it)) }
+    }
+
+    private fun describe(w: AccessibilityWindowInfo) =
+        "番号${w.id} 種類${w.type} ${w.root?.packageName ?: "中身なし"}${if (w.isActive) " 操作中" else ""} ${Rect().also(w::getBoundsInScreen).toShortString()}"
 
     private fun update() {
         val root = xRoot()
         if (root == null) {
+            if (blocked) {
+                Diagnosis.unreadable++
+                // 表示直後は中身を取れないことがある。次の通知が来ないまま止まらないよう、少しだけ試し直す
+                if (retries++ < 5) schedule()
+            }
             closePanel()
             removeBubble()
             return
@@ -112,6 +191,8 @@ class OverlayService : AccessibilityService() {
         }
         val chat = ScreenReader.read(root)
         if (chat != null) {
+            Diagnosis.screen = "XのDM: 読めました (発言${chat.messages.size}件、ロシア語${chat.messages.count(::needs)}件)"
+            if (Diagnosis.structure.isEmpty() || chat.title != title) Diagnosis.structure = ScreenReader.describe(root)
             missingSince = 0
             openedByTap = false
             if (panel == null && chat.title != dismissed) showPanel()
@@ -124,6 +205,8 @@ class OverlayService : AccessibilityService() {
                 return
             }
             dismissed = null
+            Diagnosis.screen = "Xの画面: 見つかりましたが、DMの入力欄が見当たりません"
+            Diagnosis.structure = ScreenReader.describe(root)
             if (panel != null && settings.autoOpen && !openedByTap) closePanel()
         }
         val p = panel
@@ -198,11 +281,11 @@ class OverlayService : AccessibilityService() {
             if (mine != job) return@post
             result.onSuccess { json ->
                 val ru = json.getString("text")
-                p.showResult(ru)
+                p.keep(ru)
                 insert(ru, text, false)
                 val back = JSONObject().put("type", "back").put("conversation", conversation).put("text", ru)
                 api.post("/translate", back) { r ->
-                    if (panel === p && mine == job) p.showBack(r.fold({ "逆翻訳: ${it.getString("text")}" }, { "逆翻訳に失敗しました: ${explain(it)}" }))
+                    if (panel === p && mine == job) p.showBack(r.fold({ "相手に伝わる内容: ${it.getString("text")}" }, { "伝わる内容を確認できませんでした: ${explain(it)}" }))
                 }
             }.onFailure { p.notice(explain(it)) }
         }
@@ -336,7 +419,6 @@ class OverlayService : AccessibilityService() {
             addOnLayoutChangeListener(follow)
             log.addOnLayoutChangeListener(follow)
         }
-        private val result = label(14f, fg).apply { visibility = View.GONE; setTextIsSelectable(true) }
         private val back = label(12f, dim).apply { visibility = View.GONE }
         private val overwrite = Button(ui).apply { text = "下書きを上書きして入れる"; visibility = View.GONE }
         private val go = Button(ui).apply { text = "入れる" }
@@ -381,7 +463,6 @@ class OverlayService : AccessibilityService() {
             })
             addView(notice, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(scroll, LinearLayout.LayoutParams(MATCH_PARENT, 0, 1f))
-            addView(result)
             addView(back)
             addView(overwrite, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
             addView(LinearLayout(ui).apply {
@@ -437,11 +518,11 @@ class OverlayService : AccessibilityService() {
         fun notice(text: String?) { notice.text = text; notice.visibility = if (text == null) View.GONE else View.VISIBLE }
 
         fun clearResult() {
-            listOf(result, back, overwrite).forEach { it.visibility = View.GONE }
+            listOf(back, overwrite).forEach { it.visibility = View.GONE }
             working(false)
         }
 
-        fun showResult(text: String) { ru = text; result.text = text; result.visibility = View.VISIBLE }
+        fun keep(text: String) { ru = text }
         fun showBack(text: String) { back.text = text; back.visibility = View.VISIBLE }
         fun askOverwrite() { overwrite.visibility = View.VISIBLE }
 
@@ -474,7 +555,6 @@ class OverlayService : AccessibilityService() {
                     setPadding(dp(10), dp(5), dp(10), dp(5))
                     background = box(if (mine) (if (dark) 0xFF14344C else 0xFFE2F1FD).toInt() else (if (dark) 0xFF242B31 else 0xFFF0F2F3).toInt(), 10)
                     addView(label(14f, fg).apply { text = ja ?: m.text })
-                    if (ja != null) addView(label(11f, dim).apply { text = m.text })
                     if (row.third == true) setOnClickListener { failed -= m; notice(null); translateIncoming(); render() }
                 }
                 log.addView(bubble, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply {

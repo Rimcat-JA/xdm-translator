@@ -50,7 +50,9 @@ object ScreenReader {
         fun visit(node: AccessibilityNodeInfo, inList: Boolean) {
             if (++seen > MAX_NODES || !node.isVisibleToUser) return
             val rect = Rect().also(node::getBoundsInScreen)
-            val text = node.text ?: if (node.childCount == 0) node.contentDescription else null
+            // 吹き出しは中に部品を持つことがあるので、発言の読み上げ文なら子の有無によらず使う
+            val desc = node.contentDescription?.takeIf { node.childCount == 0 || RowText.parse(it.toString().trim()) != null }
+            val text = node.text ?: desc
             out += Item(node, rect, text?.toString()?.trim().orEmpty(), inList)
             // Webページ全体は一覧とみなさない。相手の名前もその中にあるため
             val list = inList || (node.isScrollable && !node.isEditable && node.className != "android.webkit.WebView")
@@ -104,7 +106,9 @@ object ScreenReader {
         // 一覧と分からないときは、発言の上に重なって後から描かれるほうを名前とみなす
         val header = if (hasList) tops.minByOrNull { it.rect.top } else tops.lastOrNull()
         val rows = ArrayList<Pair<Rect, Message>>()
-        val parsed = ArrayList<Rect>()
+        // Xアプリの発言はどれも読み上げ用の文になっている。1件でもあれば、そうでない文字は既読の相手や経過時間などの飾りとみなす。
+        // 発言は新しい順に渡されるので、先に全体を調べる
+        val parsed = texts.filter { it !== header && (!hasList || it.inList) && RowText.parse(it.text) != null }.map { it.rect }
         var last: Item? = null
         for (item in texts) {
             if (item === header || (hasList && !item.inList)) continue
@@ -116,8 +120,10 @@ object ScreenReader {
             // 自分の吹き出しは右に寄る
             val mine = item.rect.left - window.left > window.right - item.rect.right + 8
             val row = RowText.parse(item.text)
-            if (row != null) parsed += item.rect
-            else if (RowText.isLabel(item.text) || parsed.any { it.contains(item.rect) }) continue
+            if (row == null) {
+                if (RowText.isLabel(item.text) || parsed.any { it.contains(item.rect) }) continue
+                if (parsed.isNotEmpty() && (item.text == header?.text || !RowText.mayBeMessage(item.text))) continue
+            }
             val message = row ?: Message(if (mine) "me" else "them", item.text)
             if (message.text.isNotEmpty()) rows += item.rect to message
         }

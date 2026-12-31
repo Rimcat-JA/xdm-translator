@@ -6,8 +6,15 @@
   const MAX_MESSAGES = 30;
   let lastInserted = null;
 
-  // チャット部分は open な Shadow DOM の中にある
-  const root = () => document.querySelector('[data-testid="xchatEmbedRoute"]')?.shadowRoot ?? null;
+  // チャット部分は open な Shadow DOM の中にある。外側の要素の名前はXの更新で変わるので、中身で見分ける
+  const CHAT = '[data-testid="dm-container"]';
+  let chatHost = null;
+  function root() {
+    if (!chatHost?.isConnected || !chatHost.shadowRoot.querySelector(CHAT)) {
+      chatHost = [...document.querySelectorAll('*')].find((el) => el.shadowRoot?.querySelector(CHAT)) ?? null;
+    }
+    return chatHost?.shadowRoot ?? null;
+  }
   const conversationId = () => location.pathname.match(/^\/i\/chat\/(g?\d[\d:-]*)/)?.[1] ?? null;
   const composer = () => root()?.querySelector('[data-testid="dm-composer-textarea"]') ?? null;
 

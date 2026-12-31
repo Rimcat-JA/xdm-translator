@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "X DM 翻訳",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "XのDMを日本語に訳し、日本語の返信をロシア語にして入力欄へ入れます。",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzOms0fmTZnNpy8GBLuhCskeR4BTlPPjjpVTeXKjdO3VDx/Gh7xftUOwzDLOwOIYbOchlfM9XVBjgreWTpShdVs7f299HT/NqSWfTCR8idbhv3nnXhkaGQYNM5OMu+M+lwi/c8sq/AD6hZOKhxVBPQtvqTnlBa6PmW9XVR0M1Zogd/jSlhZxtS3oGLN2cVYSDjdVQJHi6wFBUak5BnqzuGVUakTrnAPadmS9ODv5tY/InVfUTBItOKMXPLnsDLzxu+4NATqH3NSagrJaHBP6xZIerNWiM5OKNymPbIODaPtuD8syHAefHDAwniqKOER2PRuKmz8BcHIbhNXFmcpdnZwIDAQAB",
   "minimum_chrome_version": "116",

@@ -6,3 +6,4 @@ android/local.properties
 android/*.jks
 android/.kotlin/
 *.apk
+host/run.sh

@@ -2,8 +2,8 @@
 
 XのDMを日本語に訳し、日本語の返信をロシア語にして入力欄へ入れます。送信は自分で行います。
 
-- **PC:** Chrome拡張
-- **Android:** Xアプリに重ねて表示するアプリ(試作版)。翻訳はPCで行う
+- **PC(Windows / Mac):** Chrome拡張
+- **Android:** Xアプリに重ねて表示するアプリ(試作版)。翻訳はWindows PCで行う
 
 ## 注意
 
@@ -13,7 +13,7 @@ XのDMを日本語に訳し、日本語の返信をロシア語にして入力�
 - 翻訳は間違うことがある。送信前に逆翻訳で確認すること。
 - 各自のClaudeアカウントでCLIにログインして使う。
 
-## 導入(PC)
+## 導入(Windows)
 
 1. Claude Code CLIを入れてログインする
    - `irm https://claude.ai/install.ps1 | iex`
@@ -22,9 +22,22 @@ XのDMを日本語に訳し、日本語の返信をロシア語にして入力�
 3. Chromeで `chrome://extensions` を開き、「デベロッパー モード」をオンにして「パッケージ化されていない拡張機能を読み込む」で `%USERPROFILE%\xdm-translator\extension` を選ぶ
 4. XのDMを開き、ツールバーの「X DM 翻訳」を押す
 
+## 導入(Mac)
+
+Macの実機ではまだ確認していない。
+
+1. [Node.js](https://nodejs.org/) 20以降と、Claude Code CLIを入れてログインする
+   - `curl -fsSL https://claude.ai/install.sh | bash`
+   - `~/.local/bin/claude auth login`
+2. このリポジトリのフォルダで `bash install.sh` を実行する
+3. Chromeで `chrome://extensions` を開き、「デベロッパー モード」をオンにして「パッケージ化されていない拡張機能を読み込む」で、ホームフォルダの `xdm-translator/extension` を選ぶ(選択画面で Shift+Command+H を押すとホームに移る)
+4. XのDMを開き、ツールバーの「X DM 翻訳」を押す
+
+Node.jsやCLIを入れ直して動かなくなったら、`bash install.sh` をもう一度実行する。
+
 ## 導入(Android)
 
-Android 10以降が対象。PCの導入を先に済ませ、使う間はPCの電源を入れておく。
+Android 10以降が対象。Windows PCの導入を先に済ませ、使う間はPCの電源を入れておく。
 
 1. PCとスマホの両方に[Tailscale](https://tailscale.com/)を入れ、同じアカウントでログインする
 2. PCで `powershell -ExecutionPolicy Bypass -File "$HOME\xdm-translator\start-server.ps1" -Pair` を実行する(2回目からは `-Pair` は不要)
@@ -57,8 +70,8 @@ APKを自分でビルドするには、JDK 21、Gradle、Android SDK 36が要る
 - `host/server.mjs`: Androidアプリとの接続
 - `android/`: Androidアプリ。XアプリのUIが変わったら `ScreenReader.kt` (画面の見分け方) と `RowText.kt` (発言の取り出し方) を直す
 
-ファイルを変更したら `install.ps1` を再実行し、`chrome://extensions` で拡張を再読み込みする。
-登録の解除は `uninstall.ps1`。
+ファイルを変更したら `install.ps1`(Macは `bash install.sh`)を再実行し、`chrome://extensions` で拡張を再読み込みする。
+登録の解除は `uninstall.ps1`(Macは `bash uninstall.sh`)。
 
 ## ライセンス
 

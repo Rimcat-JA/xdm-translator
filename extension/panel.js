@@ -49,7 +49,7 @@ function call(type, data) {
 
 function explain(e) {
   const known = {
-    NO_HOST: '中継プログラムに接続できません。install.ps1 を実行したか確認してください。',
+    NO_HOST: '中継プログラムに接続できません。インストール用スクリプト(Windowsは install.ps1、Macは install.sh)を実行したか確認してください。',
     NO_CLI: 'Claude Code CLIが見つかりません。インストールしてください。',
     NO_LOGIN: 'Claude Code CLIが未ログインです。ターミナルで claude auth login を実行してください。',
   }[e.code];

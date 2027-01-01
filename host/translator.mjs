@@ -1,5 +1,5 @@
 // 翻訳の依頼を、常駐させた Claude Code CLI に渡す。Chrome用とスマホ用で共通。
-import { spawn, execFileSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -23,12 +23,9 @@ Reply {"text":"<Japanese>"}.`,
 };
 
 function findClaude() {
-  const home = os.homedir();
-  const found = [process.env.XDM_CLAUDE_PATH, path.join(home, '.local', 'bin', 'claude.exe')];
-  try {
-    found.push(...execFileSync('where.exe', ['claude.exe'], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).split(/\r?\n/));
-  } catch { /* PATH に無い */ }
-  return found.find((p) => p && fs.existsSync(p.trim()))?.trim();
+  const name = process.platform === 'win32' ? 'claude.exe' : 'claude';
+  const dirs = [path.join(os.homedir(), '.local', 'bin'), ...(process.env.PATH ?? '').split(path.delimiter)];
+  return [process.env.XDM_CLAUDE_PATH, ...dirs.filter(Boolean).map((d) => path.join(d, name))].find((p) => p && fs.existsSync(p));
 }
 
 function parseJson(text) {
